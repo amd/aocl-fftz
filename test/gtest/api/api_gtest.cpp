@@ -1115,6 +1115,26 @@ TYPED_TEST_P(AoclfftzConcurrentRealTest, REAL_BATCHED_NDIM_BS_4)
     concurrent_exec_io::sweep(this, {18, 23}, 5, true);
 }
 
+// Batched REAL_NDIM with an even (packed CTL1D) real dim and a direct complex
+// dim that needs no CT scratch: checks the CT slice of the real child is
+// partitioned per thread within a single execute_io call.
+TYPED_TEST_P(AoclfftzConcurrentRealTest, REAL_BATCHED_NDIM_EVEN_PACKED_1)
+{
+    concurrent_exec_io::sweep(this, {3, 128}, 4, true);
+}
+
+// Smallest complex dim, non power-of-two real dim.
+TYPED_TEST_P(AoclfftzConcurrentRealTest, REAL_BATCHED_NDIM_EVEN_PACKED_2)
+{
+    concurrent_exec_io::sweep(this, {2, 100}, 8, true);
+}
+
+// Larger complex dim, longer real dim.
+TYPED_TEST_P(AoclfftzConcurrentRealTest, REAL_BATCHED_NDIM_EVEN_PACKED_3)
+{
+    concurrent_exec_io::sweep(this, {31, 256}, 4, true);
+}
+
 REGISTER_TYPED_TEST_SUITE_P(
     AoclfftzConcurrentRealTest,
     REAL_DIRECT,
@@ -1132,7 +1152,10 @@ REGISTER_TYPED_TEST_SUITE_P(
     REAL_BATCHED_NDIM_BS_1,
     REAL_BATCHED_NDIM_BS_2,
     REAL_BATCHED_NDIM_BS_3,
-    REAL_BATCHED_NDIM_BS_4
+    REAL_BATCHED_NDIM_BS_4,
+    REAL_BATCHED_NDIM_EVEN_PACKED_1,
+    REAL_BATCHED_NDIM_EVEN_PACKED_2,
+    REAL_BATCHED_NDIM_EVEN_PACKED_3
 );
 
 using ConcurrentRealTestTypes = ::testing::Types<aoclfftz_prob_desc_d>;
