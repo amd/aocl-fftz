@@ -71,11 +71,19 @@ FFTZ_INT32 selector_ndim_rdft(aoclfftz_selector_t *sel, kernel_t *kertab,
         goto exit_nd_dft;
     }
 
-    // Propagate the (N-1)D complex child's ct_buf_size up so a parent MT_BATCHED
-    // can stride ct_offset by it (tid * ct_buf_size) and give each concurrent
-    // NDIM complex child its own non-overlapping ct pool slice.
-    sel->solution->dft_bufs->ct_buf_size =
-        complex_dims_sol->solution->dft_bufs->ct_buf_size;
+    // Propagate the ct_buf_size up so a parent MT_BATCHED can stride ct_offset
+    // by it (tid * ct_buf_size) and give each concurrent real NDIM node its own
+    // non-overlapping ct pool slice. Either child may own CT scratch (the 1D
+    // real packed child runs a CT L1 complex FFT), and the two stages run
+    // back to back on one slice, so take the larger of the two.
+    {
+        FFTZ_INTP complex_ct_size =
+            complex_dims_sol->solution->dft_bufs->ct_buf_size;
+        FFTZ_INTP real_ct_size =
+            real_dim_sol->solution->dft_bufs->ct_buf_size;
+        sel->solution->dft_bufs->ct_buf_size =
+            (real_ct_size > complex_ct_size) ? real_ct_size : complex_ct_size;
+    }
 
     sel->cost_analysis->ops =
         complex_dims_sol->cost_analysis->ops + real_dim_sol->cost_analysis->ops;

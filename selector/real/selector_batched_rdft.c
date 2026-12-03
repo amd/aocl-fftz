@@ -137,6 +137,13 @@ FFTZ_INT32 selector_batched_rdft(aoclfftz_selector_t *sel, kernel_t *kertab,
         }
     }
 
+    // Propagate n_threads x the child's CT scratch slice size up, so a parent
+    // that strides ct_offset by tid * ct_buf_size gives each thread its own
+    // slice. Reporting 0 makes all threads share slice 0 of the pool (same
+    // rule as selector_batched_dft).
+    sel->solution->dft_bufs->ct_buf_size =
+        (FFTZ_INTP)n_threads * cur_sel->solution->dft_bufs->ct_buf_size;
+
     // Calculate the batch size of all the sub-problems in the vector problem
     for (rnk = 0; rnk < vec_rank; rnk++)
     {
