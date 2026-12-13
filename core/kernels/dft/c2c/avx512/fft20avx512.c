@@ -98,45 +98,56 @@ static FFTZ_VOID fft20avx512fp32(FFTZ_VOID *in_real, FFTZ_VOID *in_imag,
         __m512 v_in10, v_in11, v_in12, v_in13, v_in14;
         __m512 v_in15, v_in16, v_in17, v_in18, v_in19;
 
-        GATHER8_512_S(curr_in, v_in_stride, v_in0, is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[1], v_in_stride, v_in1,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[2], v_in_stride, v_in2,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[3], v_in_stride, v_in3,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[4], v_in_stride, v_in4,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[5], v_in_stride, v_in5,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[6], v_in_stride, v_in6,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[7], v_in_stride, v_in7,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[8], v_in_stride, v_in8,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[9], v_in_stride, v_in9,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[10], v_in_stride, v_in10,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[11], v_in_stride, v_in11,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[12], v_in_stride, v_in12,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[13], v_in_stride, v_in13,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[14], v_in_stride, v_in14,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[15], v_in_stride, v_in15,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[16], v_in_stride, v_in16,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[17], v_in_stride, v_in17,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[18], v_in_stride, v_in18,
-                      is_contiguous_in);
-        GATHER8_512_S(in_r + in_strides[19], v_in_stride, v_in19,
-                      is_contiguous_in);
+        if (in_strides[1] == DATA_STRIDE)
+        {
+            TRANSPOSE_LD8_512_S(curr_in, v_in_stride, v_in0, v_in1, v_in2, v_in3, v_in4, v_in5, v_in6, v_in7);
+            curr_in = curr_in + NUM_SETS_512_S * DATA_STRIDE;
+            TRANSPOSE_LD8_512_S(curr_in, v_in_stride, v_in8, v_in9, v_in10, v_in11, v_in12, v_in13, v_in14, v_in15);
+            curr_in = curr_in + NUM_SETS_512_S * DATA_STRIDE;
+            TRANSPOSE_LD4_512_S(curr_in, v_in_stride, v_in16, v_in17, v_in18, v_in19);
+        }
+        else
+        {
+            GATHER8_512_S(curr_in, v_in_stride, v_in0, is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[1], v_in_stride, v_in1,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[2], v_in_stride, v_in2,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[3], v_in_stride, v_in3,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[4], v_in_stride, v_in4,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[5], v_in_stride, v_in5,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[6], v_in_stride, v_in6,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[7], v_in_stride, v_in7,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[8], v_in_stride, v_in8,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[9], v_in_stride, v_in9,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[10], v_in_stride, v_in10,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[11], v_in_stride, v_in11,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[12], v_in_stride, v_in12,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[13], v_in_stride, v_in13,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[14], v_in_stride, v_in14,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[15], v_in_stride, v_in15,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[16], v_in_stride, v_in16,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[17], v_in_stride, v_in17,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[18], v_in_stride, v_in18,
+                          is_contiguous_in);
+            GATHER8_512_S(in_r + in_strides[19], v_in_stride, v_in19,
+                          is_contiguous_in);
+        }
 
         /* ===== Radix-20 FFT algorithm: 58 ADD, 4 MUL, 46 FMA ===== */
         /* Stage 1: Initial butterflies */

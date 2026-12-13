@@ -74,13 +74,17 @@ static FFTZ_VOID fft16avx512fp32(FFTZ_VOID *in_real, FFTZ_VOID *in_imag,
     __m512 v_C7 = _mm512_set1_ps(CRTM_16[3]);
     v_C7 = _mm512_xor_ps(v_C7, _neg_512_f[flag].s);
 
+        v_C2 = CONJ_512_S(v_C2);
+    v_C4 = CONJ_512_S(v_C4);
+    v_C6 = CONJ_512_S(v_C6);
+    __m512 v_C7_conj = _mm512_xor_ps(_conj_512_f.s, _neg_512_f[flag].s);
+
     for (count = 0; count < N; count++)
     {
         __m512 v_in0, v_in1, v_in2, v_in3, v_in4, v_in5;
         __m512 v_in6, v_in7, v_in8, v_in9, v_in10;
         __m512 v_in11, v_in12, v_in13, v_in14, v_in15;
-        __m512 v_tv1, v_tv2, v_tv3, v_tv4, v_tv5, v_tv6;
-        __m512 v_tv7, v_tv9, v_tv11, v_tv12;
+        __m512 v_tv2, v_tv5, v_tv7, v_tv12;
         __m512 v_av1, v_av2, v_av3, v_av4, v_av5, v_av6;
         __m512 v_av7, v_av8, v_av9, v_av10, v_av12, v_av14;
         __m512 v_av15, v_av16, v_av17, v_av18, v_av19, v_av21;
@@ -98,37 +102,48 @@ static FFTZ_VOID fft16avx512fp32(FFTZ_VOID *in_real, FFTZ_VOID *in_imag,
         curr_in = in_r;
         curr_out = out_r;
 
-        GATHER8_512_S(curr_in, v_in_stride, v_in0, is_contiguous_in);
-        curr_in = in_r + in_strides[1];
-        GATHER8_512_S(curr_in, v_in_stride, v_in1, is_contiguous_in);
-        curr_in = in_r + in_strides[2];
-        GATHER8_512_S(curr_in, v_in_stride, v_in2, is_contiguous_in);
-        curr_in = in_r + in_strides[3];
-        GATHER8_512_S(curr_in, v_in_stride, v_in3, is_contiguous_in);
-        curr_in = in_r + in_strides[4];
-        GATHER8_512_S(curr_in, v_in_stride, v_in4, is_contiguous_in);
-        curr_in = in_r + in_strides[5];
-        GATHER8_512_S(curr_in, v_in_stride, v_in5, is_contiguous_in);
-        curr_in = in_r + in_strides[6];
-        GATHER8_512_S(curr_in, v_in_stride, v_in6, is_contiguous_in);
-        curr_in = in_r + in_strides[7];
-        GATHER8_512_S(curr_in, v_in_stride, v_in7, is_contiguous_in);
-        curr_in = in_r + in_strides[8];
-        GATHER8_512_S(curr_in, v_in_stride, v_in8, is_contiguous_in);
-        curr_in = in_r + in_strides[9];
-        GATHER8_512_S(curr_in, v_in_stride, v_in9, is_contiguous_in);
-        curr_in = in_r + in_strides[10];
-        GATHER8_512_S(curr_in, v_in_stride, v_in10, is_contiguous_in);
-        curr_in = in_r + in_strides[11];
-        GATHER8_512_S(curr_in, v_in_stride, v_in11, is_contiguous_in);
-        curr_in = in_r + in_strides[12];
-        GATHER8_512_S(curr_in, v_in_stride, v_in12, is_contiguous_in);
-        curr_in = in_r + in_strides[13];
-        GATHER8_512_S(curr_in, v_in_stride, v_in13, is_contiguous_in);
-        curr_in = in_r + in_strides[14];
-        GATHER8_512_S(curr_in, v_in_stride, v_in14, is_contiguous_in);
-        curr_in = in_r + in_strides[15];
-        GATHER8_512_S(curr_in, v_in_stride, v_in15, is_contiguous_in);
+        if (in_strides[1] == DATA_STRIDE)
+        {
+            TRANSPOSE_LD8_512_S(curr_in, v_in_stride, v_in0, v_in1, v_in2,
+                                v_in3, v_in4, v_in5, v_in6, v_in7);
+            curr_in = curr_in + NUM_SETS_512_S * DATA_STRIDE;
+            TRANSPOSE_LD8_512_S(curr_in, v_in_stride, v_in8, v_in9, v_in10,
+                                v_in11, v_in12, v_in13, v_in14, v_in15);
+        }
+        else
+        {
+            GATHER8_512_S(curr_in, v_in_stride, v_in0, is_contiguous_in);
+            curr_in = in_r + in_strides[1];
+            GATHER8_512_S(curr_in, v_in_stride, v_in1, is_contiguous_in);
+            curr_in = in_r + in_strides[2];
+            GATHER8_512_S(curr_in, v_in_stride, v_in2, is_contiguous_in);
+            curr_in = in_r + in_strides[3];
+            GATHER8_512_S(curr_in, v_in_stride, v_in3, is_contiguous_in);
+            curr_in = in_r + in_strides[4];
+            GATHER8_512_S(curr_in, v_in_stride, v_in4, is_contiguous_in);
+            curr_in = in_r + in_strides[5];
+            GATHER8_512_S(curr_in, v_in_stride, v_in5, is_contiguous_in);
+            curr_in = in_r + in_strides[6];
+            GATHER8_512_S(curr_in, v_in_stride, v_in6, is_contiguous_in);
+            curr_in = in_r + in_strides[7];
+            GATHER8_512_S(curr_in, v_in_stride, v_in7, is_contiguous_in);
+            curr_in = in_r + in_strides[8];
+            GATHER8_512_S(curr_in, v_in_stride, v_in8, is_contiguous_in);
+            curr_in = in_r + in_strides[9];
+            GATHER8_512_S(curr_in, v_in_stride, v_in9, is_contiguous_in);
+            curr_in = in_r + in_strides[10];
+            GATHER8_512_S(curr_in, v_in_stride, v_in10, is_contiguous_in);
+            curr_in = in_r + in_strides[11];
+            GATHER8_512_S(curr_in, v_in_stride, v_in11, is_contiguous_in);
+            curr_in = in_r + in_strides[12];
+            GATHER8_512_S(curr_in, v_in_stride, v_in12, is_contiguous_in);
+            curr_in = in_r + in_strides[13];
+            GATHER8_512_S(curr_in, v_in_stride, v_in13, is_contiguous_in);
+            curr_in = in_r + in_strides[14];
+            GATHER8_512_S(curr_in, v_in_stride, v_in14, is_contiguous_in);
+            curr_in = in_r + in_strides[15];
+            GATHER8_512_S(curr_in, v_in_stride, v_in15, is_contiguous_in);
+        }
 
         // common calculations
         v_cv1 = _mm512_add_ps(v_in0, v_in8);
@@ -149,25 +164,21 @@ static FFTZ_VOID fft16avx512fp32(FFTZ_VOID *in_real, FFTZ_VOID *in_imag,
         v_cv16 = _mm512_sub_ps(v_in7, v_in9);
 
         v_av1 = _mm512_sub_ps(v_cv8, v_cv2);
-        v_tv1 = _mm512_mul_ps(v_C1, v_av1);
         v_av2 = _mm512_sub_ps(v_cv7, v_cv3);
         v_tv2 = _mm512_mul_ps(v_C3, v_av2);
         v_av3 = _mm512_sub_ps(v_cv6, v_cv4);
-        v_tv3 = _mm512_mul_ps(v_C5, v_av3);
         v_av4 = _mm512_sub_ps(v_cv9, v_tv2);
-        v_av5 = _mm512_add_ps(v_tv3, v_tv1);
+        v_av5 = _mm512_fmadd_ps(v_C5, v_av3, _mm512_mul_ps(v_C1, v_av1));
         v_av15 = _mm512_sub_ps(v_av4, v_av5);
         v_av6 = _mm512_add_ps(v_cv16, v_cv10);
-        v_tv4 = _mm512_mul_ps(v_C2, v_av6);
         v_av7 = _mm512_add_ps(v_cv11, v_cv15);
         v_tv5 = _mm512_mul_ps(v_C4, v_av7);
         v_av8 = _mm512_add_ps(v_cv12, v_cv14);
-        v_tv6 = _mm512_mul_ps(v_C6, v_av8);
-        v_tv7 = _mm512_mul_ps(v_C7, v_cv13);
+        v_tv7 = _mm512_xor_ps(v_cv13, v_C7_conj);
         v_av9 = _mm512_add_ps(v_tv5, v_tv7);
-        v_av41 = _mm512_add_ps(v_tv4, v_tv6);
+        v_av41 = _mm512_fmadd_ps(v_C6, v_av8, _mm512_mul_ps(v_C2, v_av6));
         v_av10 = _mm512_add_ps(v_av41, v_av9);
-        v_av10 = SWAP_RI_512_S(CONJ_512_S(v_av10));
+        v_av10 = SWAP_RI_512_S(v_av10);
 
         // Output point 2 : X[1]
         v_out1 = _mm512_sub_ps(v_av15, v_av10);
@@ -176,7 +187,7 @@ static FFTZ_VOID fft16avx512fp32(FFTZ_VOID *in_real, FFTZ_VOID *in_imag,
 
         v_av12 = _mm512_add_ps(v_av4, v_av5);
         v_av14 = _mm512_sub_ps(v_av41, v_av9);
-        v_av14 = SWAP_RI_512_S(CONJ_512_S(v_av14));
+        v_av14 = SWAP_RI_512_S(v_av14);
 
         // Output point 8 : X[7]
         v_out7 = _mm512_sub_ps(v_av12, v_av14);
@@ -193,9 +204,9 @@ static FFTZ_VOID fft16avx512fp32(FFTZ_VOID *in_real, FFTZ_VOID *in_imag,
         v_av23 = _mm512_sub_ps(v_cv16, v_cv10);
         v_av24 = _mm512_mul_ps(v_C4, _mm512_add_ps(v_av22, v_av23));
         v_av25 = _mm512_sub_ps(v_cv15, v_cv11);
-        v_av26 = _mm512_mul_ps(v_C7, v_av25);
+        v_av26 = _mm512_xor_ps(v_av25, v_C7_conj);
         v_av27 = _mm512_add_ps(v_av24, v_av26);
-        v_av27 = SWAP_RI_512_S(CONJ_512_S(v_av27));
+        v_av27 = SWAP_RI_512_S(v_av27);
 
         // Output point 3 : X[2]
         v_out2 = _mm512_add_ps(v_av21, v_av27);
@@ -204,24 +215,21 @@ static FFTZ_VOID fft16avx512fp32(FFTZ_VOID *in_real, FFTZ_VOID *in_imag,
 
         v_av21 = _mm512_sub_ps(v_av16, v_av20);
         v_av27 = _mm512_sub_ps(v_av24, v_av26);
-        v_av27 = SWAP_RI_512_S(CONJ_512_S(v_av27));
+        v_av27 = SWAP_RI_512_S(v_av27);
 
         // Output point 7 : X[6]
         v_out6 = _mm512_add_ps(v_av21, v_av27);
         // Output point 11 : X[10]
         v_out10 = _mm512_sub_ps(v_av21, v_av27);
 
-        v_av28 = _mm512_sub_ps(_mm512_mul_ps(v_C1, v_av3),
-                               _mm512_mul_ps(v_C5, v_av1));
+        v_av28 = _mm512_fmsub_ps(v_C1, v_av3, _mm512_mul_ps(v_C5, v_av1));
 
         v_av29 = _mm512_add_ps(v_cv9, v_tv2);
         v_av30 = _mm512_add_ps(v_av29, v_av28);
-        v_tv9 = _mm512_mul_ps(v_C2, v_av8);
-        v_tv11 = _mm512_mul_ps(v_C6, v_av6);
-        v_av31 = _mm512_sub_ps(v_tv11, v_tv9);
+        v_av31 = _mm512_fmsub_ps(v_C6, v_av6, _mm512_mul_ps(v_C2, v_av8));
         v_av32 = _mm512_sub_ps(v_tv5, v_tv7);
         v_av33 = _mm512_add_ps(v_av31, v_av32);
-        v_av33 = SWAP_RI_512_S(CONJ_512_S(v_av33));
+        v_av33 = SWAP_RI_512_S(v_av33);
 
         // Output point 4 : X[3]
         v_out3 = _mm512_sub_ps(v_av30, v_av33);
@@ -230,7 +238,7 @@ static FFTZ_VOID fft16avx512fp32(FFTZ_VOID *in_real, FFTZ_VOID *in_imag,
 
         v_av42 = _mm512_sub_ps(v_av29, v_av28);
         v_av43 = _mm512_sub_ps(v_av31, v_av32);
-        v_av43 = SWAP_RI_512_S(CONJ_512_S(v_av43));
+        v_av43 = SWAP_RI_512_S(v_av43);
 
         // Output point 6 : X[5]
         v_out5 = _mm512_sub_ps(v_av42, v_av43);
@@ -240,8 +248,8 @@ static FFTZ_VOID fft16avx512fp32(FFTZ_VOID *in_real, FFTZ_VOID *in_imag,
         v_av34 = _mm512_add_ps(v_cv1, v_cv5);
         v_av35 = _mm512_add_ps(v_cv3, v_cv7);
         v_av36 = _mm512_sub_ps(v_av34, v_av35);
-        v_tv12 = _mm512_mul_ps(v_C7, _mm512_sub_ps(v_av22, v_av23));
-        v_tv12 = SWAP_RI_512_S(CONJ_512_S(v_tv12));
+        v_tv12 = _mm512_xor_ps(_mm512_sub_ps(v_av22, v_av23), v_C7_conj);
+        v_tv12 = SWAP_RI_512_S(v_tv12);
 
         // Output point 5 : X[4]
         v_out4 = _mm512_sub_ps(v_av36, v_tv12);
@@ -301,6 +309,11 @@ static FFTZ_VOID fft16avx512fp32(FFTZ_VOID *in_real, FFTZ_VOID *in_imag,
 
         in_r += NUM_SETS_512_S * v_in_stride;
         out_r += NUM_SETS_512_S * v_out_stride;
+    }
+        if (remaining_sets > 0) {
+        v_C2 = CONJ_512_S(v_C2);
+        v_C4 = CONJ_512_S(v_C4);
+        v_C6 = CONJ_512_S(v_C6);
     }
     // tail cases
     if (remaining_sets >= NUM_SETS_256_S)
