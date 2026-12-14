@@ -515,6 +515,114 @@ static const union data_union_512
 }
 
 /**
+ * @brief Load eight 512-bit single-precision vectors from contiguous per-set
+ * complex input memory and perform an 8x8 transpose of 64-bit complex lanes so
+ * that dst0..dst7 hold eight consecutive complex input points across
+ * NUM_SETS_512_S sets, avoiding per-point gather loads.
+ *
+ * Lane selectors for _mm512_shuffle_f64x2 (imm8): 0x88 = 0b10001000,
+ * 0xDD = 0b11011101.
+ */
+// Cost: {fma: 0, mul: 0, add: 0, move: 8, perm: 24, other: 0}
+#define TRANSPOSE_LD8_512_S(base, offset, dst0, dst1, dst2, dst3, dst4, dst5,  \
+                            dst6, dst7)                                        \
+{                                                                              \
+    __m512d _r0 = _mm512_castps_pd(_mm512_loadu_ps(base));                     \
+    __m512d _r1 = _mm512_castps_pd(_mm512_loadu_ps(base + offset));            \
+    __m512d _r2 = _mm512_castps_pd(_mm512_loadu_ps(base + 2 * offset));        \
+    __m512d _r3 = _mm512_castps_pd(_mm512_loadu_ps(base + 3 * offset));        \
+    __m512d _r4 = _mm512_castps_pd(_mm512_loadu_ps(base + 4 * offset));        \
+    __m512d _r5 = _mm512_castps_pd(_mm512_loadu_ps(base + 5 * offset));        \
+    __m512d _r6 = _mm512_castps_pd(_mm512_loadu_ps(base + 6 * offset));        \
+    __m512d _r7 = _mm512_castps_pd(_mm512_loadu_ps(base + 7 * offset));        \
+    __m512d _t0 = _mm512_unpacklo_pd(_r0, _r1);                                \
+    __m512d _t1 = _mm512_unpackhi_pd(_r0, _r1);                                \
+    __m512d _t2 = _mm512_unpacklo_pd(_r2, _r3);                                \
+    __m512d _t3 = _mm512_unpackhi_pd(_r2, _r3);                                \
+    __m512d _t4 = _mm512_unpacklo_pd(_r4, _r5);                                \
+    __m512d _t5 = _mm512_unpackhi_pd(_r4, _r5);                                \
+    __m512d _t6 = _mm512_unpacklo_pd(_r6, _r7);                                \
+    __m512d _t7 = _mm512_unpackhi_pd(_r6, _r7);                                \
+    __m512d _u0 = _mm512_shuffle_f64x2(_t0, _t2, 0x88);                        \
+    __m512d _u1 = _mm512_shuffle_f64x2(_t1, _t3, 0x88);                        \
+    __m512d _u2 = _mm512_shuffle_f64x2(_t0, _t2, 0xDD);                        \
+    __m512d _u3 = _mm512_shuffle_f64x2(_t1, _t3, 0xDD);                        \
+    __m512d _u4 = _mm512_shuffle_f64x2(_t4, _t6, 0x88);                        \
+    __m512d _u5 = _mm512_shuffle_f64x2(_t5, _t7, 0x88);                        \
+    __m512d _u6 = _mm512_shuffle_f64x2(_t4, _t6, 0xDD);                        \
+    __m512d _u7 = _mm512_shuffle_f64x2(_t5, _t7, 0xDD);                        \
+    dst0 = _mm512_castpd_ps(_mm512_shuffle_f64x2(_u0, _u4, 0x88));             \
+    dst1 = _mm512_castpd_ps(_mm512_shuffle_f64x2(_u1, _u5, 0x88));             \
+    dst2 = _mm512_castpd_ps(_mm512_shuffle_f64x2(_u2, _u6, 0x88));             \
+    dst3 = _mm512_castpd_ps(_mm512_shuffle_f64x2(_u3, _u7, 0x88));             \
+    dst4 = _mm512_castpd_ps(_mm512_shuffle_f64x2(_u0, _u4, 0xDD));             \
+    dst5 = _mm512_castpd_ps(_mm512_shuffle_f64x2(_u1, _u5, 0xDD));             \
+    dst6 = _mm512_castpd_ps(_mm512_shuffle_f64x2(_u2, _u6, 0xDD));             \
+    dst7 = _mm512_castpd_ps(_mm512_shuffle_f64x2(_u3, _u7, 0xDD));             \
+}
+
+/**
+ * @brief Load four consecutive complex input points per set across
+ * NUM_SETS_512_S sets using 256-bit loads and perform an 8x4 transpose of
+ * 64-bit complex lanes into dst0..dst3.
+ */
+// Cost: {fma: 0, mul: 0, add: 0, move: 8, perm: 12, other: 0}
+#define TRANSPOSE_LD4_512_S(base, offset, dst0, dst1, dst2, dst3)              \
+{                                                                              \
+    __m512d _v0 = _mm512_insertf64x4(                                          \
+        _mm512_castpd256_pd512(_mm256_castps_pd(_mm256_loadu_ps(base))),       \
+        _mm256_castps_pd(_mm256_loadu_ps(base + 2 * offset)), 1);              \
+    __m512d _v1 = _mm512_insertf64x4(                                          \
+        _mm512_castpd256_pd512(                                                \
+            _mm256_castps_pd(_mm256_loadu_ps(base + offset))),                 \
+        _mm256_castps_pd(_mm256_loadu_ps(base + 3 * offset)), 1);              \
+    __m512d _v2 = _mm512_insertf64x4(                                          \
+        _mm512_castpd256_pd512(                                                \
+            _mm256_castps_pd(_mm256_loadu_ps(base + 4 * offset))),             \
+        _mm256_castps_pd(_mm256_loadu_ps(base + 6 * offset)), 1);              \
+    __m512d _v3 = _mm512_insertf64x4(                                          \
+        _mm512_castpd256_pd512(                                                \
+            _mm256_castps_pd(_mm256_loadu_ps(base + 5 * offset))),             \
+        _mm256_castps_pd(_mm256_loadu_ps(base + 7 * offset)), 1);              \
+    __m512d _t0 = _mm512_unpacklo_pd(_v0, _v1);                                \
+    __m512d _t1 = _mm512_unpackhi_pd(_v0, _v1);                                \
+    __m512d _t2 = _mm512_unpacklo_pd(_v2, _v3);                                \
+    __m512d _t3 = _mm512_unpackhi_pd(_v2, _v3);                                \
+    dst0 = _mm512_castpd_ps(_mm512_shuffle_f64x2(_t0, _t2, 0x88));             \
+    dst1 = _mm512_castpd_ps(_mm512_shuffle_f64x2(_t1, _t3, 0x88));             \
+    dst2 = _mm512_castpd_ps(_mm512_shuffle_f64x2(_t0, _t2, 0xDD));             \
+    dst3 = _mm512_castpd_ps(_mm512_shuffle_f64x2(_t1, _t3, 0xDD));             \
+}
+
+/**
+ * @brief Load two consecutive complex input points per set across
+ * NUM_SETS_512_S sets using 128-bit loads and perform an 8x2 transpose of
+ * 64-bit complex lanes into dst0, dst1.
+ */
+// Cost: {fma: 0, mul: 0, add: 0, move: 8, perm: 8, other: 0}
+#define TRANSPOSE_LD2_512_S(base, offset, dst0, dst1)                          \
+{                                                                              \
+    __m256d _p02 = _mm256_insertf128_pd(                                       \
+        _mm256_castpd128_pd256(_mm_castps_pd(_mm_loadu_ps(base))),             \
+        _mm_castps_pd(_mm_loadu_ps(base + 2 * offset)), 1);                    \
+    __m256d _p46 = _mm256_insertf128_pd(                                       \
+        _mm256_castpd128_pd256(                                                \
+            _mm_castps_pd(_mm_loadu_ps(base + 4 * offset))),                   \
+        _mm_castps_pd(_mm_loadu_ps(base + 6 * offset)), 1);                    \
+    __m256d _p13 = _mm256_insertf128_pd(                                       \
+        _mm256_castpd128_pd256(_mm_castps_pd(_mm_loadu_ps(base + offset))),    \
+        _mm_castps_pd(_mm_loadu_ps(base + 3 * offset)), 1);                    \
+    __m256d _p57 = _mm256_insertf128_pd(                                       \
+        _mm256_castpd128_pd256(                                                \
+            _mm_castps_pd(_mm_loadu_ps(base + 5 * offset))),                   \
+        _mm_castps_pd(_mm_loadu_ps(base + 7 * offset)), 1);                    \
+    __m512d _zlo = _mm512_insertf64x4(_mm512_castpd256_pd512(_p02), _p46, 1);  \
+    __m512d _zhi = _mm512_insertf64x4(_mm512_castpd256_pd512(_p13), _p57, 1);  \
+    dst0 = _mm512_castpd_ps(_mm512_unpacklo_pd(_zlo, _zhi));                   \
+    dst1 = _mm512_castpd_ps(_mm512_unpackhi_pd(_zlo, _zhi));                   \
+}
+
+/**
  * @brief Store eight 512-bit single-precision vectors that hold eight
  * consecutive complex output points (src0..src7), each laid out as one complex
  * (64-bit) lane per set across NUM_SETS_512_S sets, into contiguous output
