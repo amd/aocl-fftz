@@ -515,21 +515,6 @@ static const union data_union_512
 }
 
 /**
- * @brief Store eight 512-bit single-precision vectors that hold eight
- * consecutive complex output points (src0..src7), each laid out as one complex
- * (64-bit) lane per set across NUM_SETS_512_S sets, into contiguous output
- * memory.
- *
- * The eight input vectors are point-major (src_k = point k for sets 0..7). When
- * the output points are unit-strided (contiguous), the eight points of a given
- * set form a contiguous 512-bit block. This macro performs an 8x8 transpose of
- * the 64-bit complex lanes so that, for each set, the eight points are written
- * with a single 512-bit store, avoiding per-point scatter stores.
- *
- * Lane selectors for _mm512_shuffle_f64x2 (imm8): 0x88 = 0b10001000,
- * 0xDD = 0b11011101.
- */
-/**
  * @brief Load eight 512-bit single-precision vectors from contiguous per-set
  * complex input memory and perform an 8x8 transpose of 64-bit complex lanes so
  * that dst0..dst7 hold eight consecutive complex input points across
@@ -588,13 +573,16 @@ static const union data_union_512
         _mm512_castpd256_pd512(_mm256_castps_pd(_mm256_loadu_ps(base))),       \
         _mm256_castps_pd(_mm256_loadu_ps(base + 2 * offset)), 1);              \
     __m512d _v1 = _mm512_insertf64x4(                                          \
-        _mm512_castpd256_pd512(_mm256_castps_pd(_mm256_loadu_ps(base + offset))), \
+        _mm512_castpd256_pd512(                                                \
+            _mm256_castps_pd(_mm256_loadu_ps(base + offset))),                 \
         _mm256_castps_pd(_mm256_loadu_ps(base + 3 * offset)), 1);              \
     __m512d _v2 = _mm512_insertf64x4(                                          \
-        _mm512_castpd256_pd512(_mm256_castps_pd(_mm256_loadu_ps(base + 4 * offset))), \
+        _mm512_castpd256_pd512(                                                \
+            _mm256_castps_pd(_mm256_loadu_ps(base + 4 * offset))),             \
         _mm256_castps_pd(_mm256_loadu_ps(base + 6 * offset)), 1);              \
     __m512d _v3 = _mm512_insertf64x4(                                          \
-        _mm512_castpd256_pd512(_mm256_castps_pd(_mm256_loadu_ps(base + 5 * offset))), \
+        _mm512_castpd256_pd512(                                                \
+            _mm256_castps_pd(_mm256_loadu_ps(base + 5 * offset))),             \
         _mm256_castps_pd(_mm256_loadu_ps(base + 7 * offset)), 1);              \
     __m512d _t0 = _mm512_unpacklo_pd(_v0, _v1);                                \
     __m512d _t1 = _mm512_unpackhi_pd(_v0, _v1);                                \
@@ -618,13 +606,15 @@ static const union data_union_512
         _mm256_castpd128_pd256(_mm_castps_pd(_mm_loadu_ps(base))),             \
         _mm_castps_pd(_mm_loadu_ps(base + 2 * offset)), 1);                    \
     __m256d _p46 = _mm256_insertf128_pd(                                       \
-        _mm256_castpd128_pd256(_mm_castps_pd(_mm_loadu_ps(base + 4 * offset))), \
+        _mm256_castpd128_pd256(                                                \
+            _mm_castps_pd(_mm_loadu_ps(base + 4 * offset))),                   \
         _mm_castps_pd(_mm_loadu_ps(base + 6 * offset)), 1);                    \
     __m256d _p13 = _mm256_insertf128_pd(                                       \
         _mm256_castpd128_pd256(_mm_castps_pd(_mm_loadu_ps(base + offset))),    \
         _mm_castps_pd(_mm_loadu_ps(base + 3 * offset)), 1);                    \
     __m256d _p57 = _mm256_insertf128_pd(                                       \
-        _mm256_castpd128_pd256(_mm_castps_pd(_mm_loadu_ps(base + 5 * offset))), \
+        _mm256_castpd128_pd256(                                                \
+            _mm_castps_pd(_mm_loadu_ps(base + 5 * offset))),                   \
         _mm_castps_pd(_mm_loadu_ps(base + 7 * offset)), 1);                    \
     __m512d _zlo = _mm512_insertf64x4(_mm512_castpd256_pd512(_p02), _p46, 1);  \
     __m512d _zhi = _mm512_insertf64x4(_mm512_castpd256_pd512(_p13), _p57, 1);  \
@@ -632,6 +622,21 @@ static const union data_union_512
     dst1 = _mm512_castpd_ps(_mm512_unpackhi_pd(_zlo, _zhi));                   \
 }
 
+/**
+ * @brief Store eight 512-bit single-precision vectors that hold eight
+ * consecutive complex output points (src0..src7), each laid out as one complex
+ * (64-bit) lane per set across NUM_SETS_512_S sets, into contiguous output
+ * memory.
+ *
+ * The eight input vectors are point-major (src_k = point k for sets 0..7). When
+ * the output points are unit-strided (contiguous), the eight points of a given
+ * set form a contiguous 512-bit block. This macro performs an 8x8 transpose of
+ * the 64-bit complex lanes so that, for each set, the eight points are written
+ * with a single 512-bit store, avoiding per-point scatter stores.
+ *
+ * Lane selectors for _mm512_shuffle_f64x2 (imm8): 0x88 = 0b10001000,
+ * 0xDD = 0b11011101.
+ */
 // Cost: {fma: 0, mul: 0, add: 0, move: 8, perm: 24, other: 0}
 #define TRANSPOSE_ST8_512_S(base, offset, src0, src1, src2, src3, src4, src5,  \
                          src6, src7)                                           \
